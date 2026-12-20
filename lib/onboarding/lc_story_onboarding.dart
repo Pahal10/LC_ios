@@ -22,23 +22,23 @@ class _Step {
 
 class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     with SingleTickerProviderStateMixin {
-  static const bear = 'assets/images/lc-bear.webp';
+  static const bear = 'asset/images/lc-bear.webp';
   static const steps = <_Step>[
     _Step(_Kind.welcome),
-    _Step(_Kind.video, video: 'assets/videos/01-party.mp4',
+    _Step(_Kind.video, video: 'asset/videos/01-party.mp4',
       text: 'Ever wanted to join a conversation, but didn’t know what to say?'),
     _Step(_Kind.dialogue, text: 'Sometimes, all you need is a little help getting things started.'),
-    _Step(_Kind.video, video: 'assets/videos/02-notification.mp4'),
-    _Step(_Kind.video, video: 'assets/videos/03-popup.mp4'),
-    _Step(_Kind.video, video: 'assets/videos/04-nudges.mp4',
+    _Step(_Kind.video, video: 'asset/videos/02-notification.mp4'),
+    _Step(_Kind.video, video: 'asset/videos/03-popup.mp4'),
+    _Step(_Kind.video, video: 'asset/videos/04-nudges.mp4',
       text: 'A few little nudges can help calm those nerves and keep the conversation going.'),
     _Step(_Kind.task, text: 'You don’t need the perfect opening line. Just start with something simple.'),
-    _Step(_Kind.video, video: 'assets/videos/05-freeze.mp4',
+    _Step(_Kind.video, video: 'asset/videos/05-freeze.mp4',
       text: 'But what if you freeze after that opening line?'),
-    _Step(_Kind.video, video: 'assets/videos/06-quickhelp.mp4',
+    _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4',
       text: 'Don’t worry. A little guidance can help you find your next step.'),
     _Step(_Kind.quickHelp, text: 'Quick Help gives you ideas for the moments when a conversation feels difficult.'),
-    _Step(_Kind.video, video: 'assets/videos/07-after.mp4',
+    _Step(_Kind.video, video: 'asset/videos/07-after.mp4',
       text: 'See? It doesn’t have to be perfect. Every little conversation is a step forward.'),
     _Step(_Kind.dialogue, text: 'What if you could build your social muscle beforehand?'),
     _Step(_Kind.gym, text: 'Practising little moments can make the next conversation feel easier.'),
