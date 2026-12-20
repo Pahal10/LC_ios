@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:video_player/video_player.dart';
+import 'onboarding/lc_story_onboarding.dart';
 
 /// 1.0 on a ~390pt-wide phone (iPhone 14/15). Smaller phones shrink a bit, bigger ones grow a bit.
 double lcScale(BuildContext context) =>
@@ -121,18 +122,27 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool("loggedIn") ?? false;
+    final onboardingCompleted =
+        prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
     if (!mounted) return;
 
     if (loggedIn) {
       Session.username = prefs.getString("username") ?? "";
     }
 
+    final Widget destination = loggedIn
+        ? const MainPage()
+        : onboardingCompleted
+            ? const LoginPage()
+            : LCStoryOnboardingPage(
+                nextPageBuilder: (_) => const LoginPage(),
+              );
+
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (_, __, ___) =>
-            loggedIn ? const MainPage() : const LoginPage(),
+        pageBuilder: (_, __, ___) => destination,
         transitionsBuilder: (_, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
       ),
@@ -267,8 +277,10 @@ class _LoginPageState extends State<LoginPage> {
         );
         final introCompleted =
             response.first["intro_completed"] ?? false;
+        final storyOnboardingCompleted =
+            prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
 
-        if (!introCompleted) {
+        if (!introCompleted && !storyOnboardingCompleted) {
 
           Navigator.pushReplacement(
             context,
@@ -390,9 +402,13 @@ void dispose() {
       await supabase.from("users").update({"device_id": Session.deviceId})
           .eq("username", existing['username']);
 
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (_) => (existing["intro_completed"] ?? false)
-              ? const MainPage() : const WelcomePage()));
+          MaterialPageRoute(builder: (_) =>
+              ((existing["intro_completed"] ?? false) || storyOnboardingCompleted)
+                  ? const MainPage() : const WelcomePage()));
     } else {
       // brand-new OAuth user — send them to pick a username
       Navigator.pushReplacement(context,
@@ -1057,10 +1073,14 @@ if (!_agreedToCommunications) {
       );
 
       /// GO TO NEXT PAGE
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const WelcomePage(),
+          builder: (context) =>
+              storyOnboardingCompleted ? const MainPage() : const WelcomePage(),
         ),
       );
 
@@ -10799,9 +10819,15 @@ if (enteredPromo.isNotEmpty) {
       await prefs.setString("username", username);
 
       if (!mounted) return;
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const WelcomePage()),
+        MaterialPageRoute(
+          builder: (context) =>
+              storyOnboardingCompleted ? const MainPage() : const WelcomePage(),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
