@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:video_player/video_player.dart';
+import 'onboarding/lc_story_onboarding.dart';
 
 /// 1.0 on a ~390pt-wide phone (iPhone 14/15). Smaller phones shrink a bit, bigger ones grow a bit.
 double lcScale(BuildContext context) =>
@@ -121,18 +122,27 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool("loggedIn") ?? false;
+    final onboardingCompleted =
+        prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
     if (!mounted) return;
 
     if (loggedIn) {
       Session.username = prefs.getString("username") ?? "";
     }
 
+    final Widget destination = loggedIn
+        ? const MainPage()
+        : onboardingCompleted
+            ? const LoginPage()
+            : LCStoryOnboardingPage(
+                nextPageBuilder: (_) => const LoginPage(),
+              );
+
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (_, __, ___) =>
-            loggedIn ? const MainPage() : const LoginPage(),
+        pageBuilder: (_, __, ___) => destination,
         transitionsBuilder: (_, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
       ),
