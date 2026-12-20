@@ -402,7 +402,6 @@ void dispose() {
       await supabase.from("users").update({"device_id": Session.deviceId})
           .eq("username", existing['username']);
 
-      final prefs = await SharedPreferences.getInstance();
       final storyOnboardingCompleted =
           prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(context,
@@ -10819,7 +10818,6 @@ if (enteredPromo.isNotEmpty) {
       await prefs.setString("username", username);
 
       if (!mounted) return;
-      final prefs = await SharedPreferences.getInstance();
       final storyOnboardingCompleted =
           prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(
