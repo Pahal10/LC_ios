@@ -277,8 +277,10 @@ class _LoginPageState extends State<LoginPage> {
         );
         final introCompleted =
             response.first["intro_completed"] ?? false;
+        final storyOnboardingCompleted =
+            prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
 
-        if (!introCompleted) {
+        if (!introCompleted && !storyOnboardingCompleted) {
 
           Navigator.pushReplacement(
             context,
@@ -400,9 +402,13 @@ void dispose() {
       await supabase.from("users").update({"device_id": Session.deviceId})
           .eq("username", existing['username']);
 
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (_) => (existing["intro_completed"] ?? false)
-              ? const MainPage() : const WelcomePage()));
+          MaterialPageRoute(builder: (_) =>
+              ((existing["intro_completed"] ?? false) || storyOnboardingCompleted)
+                  ? const MainPage() : const WelcomePage()));
     } else {
       // brand-new OAuth user — send them to pick a username
       Navigator.pushReplacement(context,
@@ -1067,10 +1073,14 @@ if (!_agreedToCommunications) {
       );
 
       /// GO TO NEXT PAGE
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const WelcomePage(),
+          builder: (context) =>
+              storyOnboardingCompleted ? const MainPage() : const WelcomePage(),
         ),
       );
 
@@ -10809,9 +10819,15 @@ if (enteredPromo.isNotEmpty) {
       await prefs.setString("username", username);
 
       if (!mounted) return;
+      final prefs = await SharedPreferences.getInstance();
+      final storyOnboardingCompleted =
+          prefs.getBool("lc_story_onboarding_v1_completed") ?? false;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const WelcomePage()),
+        MaterialPageRoute(
+          builder: (context) =>
+              storyOnboardingCompleted ? const MainPage() : const WelcomePage(),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
