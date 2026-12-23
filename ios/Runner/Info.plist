@@ -48,6 +48,8 @@
 	<true/>
 	<key>FacebookAdvertiserIDCollectionEnabled</key>
 	<false/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This lets us measure which ads bring people to Let's Connect, so we can reach more people who want to make friends.</string>
 	<key>GIDClientID</key>
 	<string>97930640325-cpmtl2qpjbg88n6k0vkuuh2jc0jve07u.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>

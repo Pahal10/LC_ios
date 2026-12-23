@@ -23,6 +23,9 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:video_player/video_player.dart';
 import 'onboarding/lc_story_onboarding.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import 'package:facebook_app_events/facebook_app_events.dart';
 
 /// 1.0 on a ~390pt-wide phone (iPhone 14/15). Smaller phones shrink a bit, bigger ones grow a bit.
 double lcScale(BuildContext context) =>
@@ -115,10 +118,29 @@ class _SplashScreenState extends State<SplashScreen> {
     Future.delayed(const Duration(seconds: 10), _goNext);
   }
 
+  /// iOS only: shows Apple's tracking popup (once) and tells the Meta SDK
+  /// whether it may use the advertising ID.
+  Future<void> _askTrackingPermission() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      var status = await AppTrackingTransparency.trackingAuthorizationStatus;
+      if (status == TrackingStatus.notDetermined) {
+        status = await AppTrackingTransparency.requestTrackingAuthorization();
+      }
+      await FacebookAppEvents().setAdvertiserIdCollectionEnabled(
+        status == TrackingStatus.authorized,
+      );
+    } catch (e) {
+      debugPrint('Tracking permission failed: $e');
+    }
+  }
+
   Future<void> _goNext() async {
     if (_navigated || !mounted) return;
     _navigated = true;
     _video.pause();
+
+    await _askTrackingPermission();
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool("loggedIn") ?? false;
