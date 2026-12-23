@@ -11,7 +11,7 @@ class LCStoryOnboardingPage extends StatefulWidget {
   State<LCStoryOnboardingPage> createState() => _LCStoryOnboardingPageState();
 }
 
-enum _Kind { welcome, dialogue, video, task, quickHelp, gym, friends, finish }
+enum _Kind { welcome, dialogue, pause, video, task, quickHelp, gym, friends, finish }
 
 class _Step {
   final _Kind kind;
@@ -25,25 +25,18 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   static const bear = 'asset/images/lc-bear.webp';
   static const steps = <_Step>[
     _Step(_Kind.welcome),
-    _Step(_Kind.video, video: 'asset/videos/01-party.mp4',
-      text: 'Ever wanted to join a conversation, but didn’t know what to say?'),
-    _Step(_Kind.dialogue, text: 'Sometimes, all you need is a little help getting things started.'),
+    _Step(_Kind.video, video: 'asset/videos/01-party.mp4'),
     _Step(_Kind.video, video: 'asset/videos/02-notification.mp4'),
     _Step(_Kind.video, video: 'asset/videos/03-popup.mp4'),
-    _Step(_Kind.video, video: 'asset/videos/04-nudges.mp4',
-      text: 'A few little nudges can help calm those nerves and keep the conversation going.'),
-    _Step(_Kind.task, text: 'You don’t need the perfect opening line. Just start with something simple.'),
-    _Step(_Kind.video, video: 'asset/videos/05-freeze.mp4',
-      text: 'But what if you freeze after that opening line?'),
-    _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4',
-      text: 'Don’t worry. A little guidance can help you find your next step.'),
-    _Step(_Kind.quickHelp, text: 'Quick Help gives you ideas for the moments when a conversation feels difficult.'),
-    _Step(_Kind.video, video: 'asset/videos/07-after.mp4',
-      text: 'See? It doesn’t have to be perfect. Every little conversation is a step forward.'),
-    _Step(_Kind.dialogue, text: 'What if you could build your social muscle beforehand?'),
-    _Step(_Kind.gym, text: 'Practising little moments can make the next conversation feel easier.'),
-    _Step(_Kind.dialogue, text: 'But wait… who do you approach when you want to hang out or share something?'),
-    _Step(_Kind.friends, text: 'That’s where Let’s Connect comes in. Discover which connections you could grow closer to, based on your previous interactions.'),
+    _Step(_Kind.video, video: 'asset/videos/04-nudges.mp4'),
+    _Step(_Kind.dialogue, text: 'This would help you start the conversation, but what if the convo becomes quiet after 2 mins?'),
+    _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4'),
+    _Step(_Kind.pause, text: 'Let’s try something.'),
+    _Step(_Kind.dialogue, text: 'Like you can build your muscle in the gym, you can build your social muscle in our very new Conversation Gym.'),
+    _Step(_Kind.gym, text: 'Try a few conversation moments and build your social muscle.'),
+    _Step(_Kind.dialogue, text: 'You ever felt like you want to hang out or share something but don’t know who to approach?'),
+    _Step(_Kind.friends, text: 'LC remembers who, and what’s next.'),
+    _Step(_Kind.video, video: 'asset/videos/07-after.mp4'),
     _Step(_Kind.finish),
   ];
 
@@ -157,14 +150,16 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
-      backgroundColor: const Color(0xFF003F32),
-      body: Stack(fit: StackFit.expand, children: [
-        const _AuroraBackground(),
-        SafeArea(child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
-          child: KeyedSubtree(key: ValueKey(index), child: buildStep(compact)),
-        )),
-      ]),
+      backgroundColor: isVideo ? Colors.black : const Color(0xFF003F32),
+      body: isVideo
+        ? videoScreen(compact)
+        : Stack(fit: StackFit.expand, children: [
+            const _AuroraBackground(),
+            SafeArea(child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 420),
+              child: KeyedSubtree(key: ValueKey(index), child: buildStep(compact)),
+            )),
+          ]),
     );
   }
 
@@ -172,6 +167,7 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     switch (step.kind) {
       case _Kind.welcome: return welcome(compact);
       case _Kind.dialogue: return dialogue(compact);
+      case _Kind.pause: return pauseScreen(compact);
       case _Kind.video: return videoScreen(compact);
       case _Kind.task: return demo(compact, 'What could you say?', taskContent(), 'Got it');
       case _Kind.quickHelp: return demo(compact, 'A little help, right when you need it.', quickHelpContent(), 'Continue');
@@ -201,47 +197,71 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   Widget dialogue(bool compact) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
     child: Column(children: [
-      const Spacer(), bubble(step.text ?? '', compact ? 25 : 29),
+      const Spacer(), bubble(step.text ?? '', compact ? 24 : 28),
       const Spacer(), bearImage(compact ? 230 : 275),
-      const Spacer(), button('Continue', next),
+      const Spacer(),
+      button(index == 5 ? 'Let’s solve that' : 'Continue', next),
     ]),
   );
 
-  Widget videoScreen(bool compact) => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-    child: Column(children: [
-      Row(children: [
-        counter(), const Spacer(),
-        IconButton(onPressed: toggleSound,
-          icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-            color: Colors.white)),
-        TextButton(onPressed: next,
-          child: const Text('Continue', style: TextStyle(color: Colors.white))),
+  Widget pauseScreen(bool compact) {
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      if (mounted && step.kind == _Kind.pause) next();
+    });
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+      child: Column(children: [
+        const Spacer(), bubble('Let’s try something.', compact ? 27 : 31),
+        const Spacer(), bearImage(compact ? 245 : 290),
+        const Spacer(),
       ]),
-      if (step.text != null) ...[
-        const SizedBox(height: 6), bubble(step.text!, compact ? 19 : 22),
-      ],
-      const Spacer(),
-      Expanded(flex: 6, child: Center(
-        child: videoReady && video != null
-          ? ClipRRect(borderRadius: BorderRadius.circular(24),
-              child: AspectRatio(aspectRatio: video!.value.aspectRatio, child: VideoPlayer(video!)))
-          : videoFailed
-            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 42),
-                const Text('This clip couldn’t be loaded.', style: TextStyle(color: Colors.white)),
-                TextButton(onPressed: next, child: const Text('Continue')),
-              ])
-            : const CircularProgressIndicator(color: Color(0xFF9BF7C6)),
+    );
+  }
+
+  Widget videoScreen(bool compact) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const ColoredBox(color: Colors.black),
+      if (videoReady && video != null)
+        Center(
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: video!.value.size.width,
+              height: video!.value.size.height,
+              child: VideoPlayer(video!),
+            ),
+          ),
+        )
+      else if (videoFailed)
+        Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 42),
+          const SizedBox(height: 10),
+          const Text('This clip couldn’t be loaded.', style: TextStyle(color: Colors.white)),
+          TextButton(onPressed: next, child: const Text('Continue')),
+        ]))
+      else
+        const Center(child: CircularProgressIndicator(color: Color(0xFF9BF7C6))),
+      SafeArea(child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(onPressed: toggleSound,
+              icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                color: Colors.white)),
+            TextButton(onPressed: next,
+              child: const Text('Skip', style: TextStyle(color: Colors.white))),
+          ]),
+        ),
       )),
-      const Spacer(),
-      if (videoReady && video != null) VideoProgressIndicator(video!,
-        allowScrubbing: true, colors: const VideoProgressColors(
-          playedColor: Color(0xFF9BF7C6), bufferedColor: Colors.white38,
-          backgroundColor: Colors.white24)),
-      const SizedBox(height: 14),
-      if (step.text == null) bearImage(compact ? 78 : 96),
-    ]),
+      if (videoReady && video != null)
+        Positioned(left: 0, right: 0, bottom: 0,
+          child: SafeArea(top: false, child: VideoProgressIndicator(video!,
+            allowScrubbing: true, colors: const VideoProgressColors(
+              playedColor: Color(0xFF9BF7C6), bufferedColor: Colors.white38,
+              backgroundColor: Colors.white24)))),
+    ],
   );
 
   Widget taskContent() {
@@ -314,13 +334,56 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     ]);
   }
 
-  Widget friendsContent() => Column(children: [
-    panel('See the people you’ve interacted with.', Icons.people_alt_rounded, title: 'Your connections'),
-    const SizedBox(height: 10),
-    panel('Look back at the moments and conversations you’ve shared.', Icons.history_rounded, title: 'Your interactions'),
-    const SizedBox(height: 10),
-    panel('Get ideas for who to reconnect with and how to take the next step.', Icons.favorite_border_rounded, title: 'Suggested next steps'),
-  ]);
+  Widget friendsContent() => Container(
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: const Color(0xFFF4F7EF),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: const Color(0xFF173D2B), width: 2),
+    ),
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Your connection', style: TextStyle(
+        color: const Color(0xFF214B34), fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFFDCEEDB), Color(0xFFC3E0C7)]),
+          borderRadius: BorderRadius.circular(24)),
+        child: Column(children: [
+          Container(width: 58, height: 58, alignment: Alignment.center,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: const Text('N', style: TextStyle(color: Color(0xFF286B48),
+              fontSize: 28, fontWeight: FontWeight.w800))),
+          const SizedBox(height: 10),
+          const Text('Your neighbor', style: TextStyle(color: Color(0xFF214B34),
+            fontSize: 23, fontWeight: FontWeight.w800)),
+          const Text('Small Talk', style: TextStyle(color: Color(0xFF5C7964), fontSize: 16)),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      const Text('you are here', style: TextStyle(color: Color(0xFFB47724),
+        fontSize: 15, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      const _ConnectionProgress(),
+      const SizedBox(height: 12),
+      Container(padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Next up', style: TextStyle(color: Color(0xFF5C7964), fontWeight: FontWeight.w700)),
+          SizedBox(height: 6),
+          Text('Ask someone for directions to a nearby coffee place',
+            style: TextStyle(color: Color(0xFF214B34), fontSize: 16, fontWeight: FontWeight.w800)),
+        ])),
+      const SizedBox(height: 12),
+      Container(height: 48, alignment: Alignment.center,
+        decoration: BoxDecoration(color: const Color(0xFF286B48),
+          borderRadius: BorderRadius.circular(18)),
+        child: const Text('Continue this connection', style: TextStyle(
+          color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800))),
+    ]),
+  );
 
   Widget demo(bool compact, String title, Widget content, String cta) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
@@ -339,9 +402,9 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   Widget finishScreen(bool compact) => Padding(
     padding: const EdgeInsets.all(24),
     child: Column(children: [
-      const Spacer(), bubble('Ready to start building meaningful connections?', compact ? 27 : 31),
+      const Spacer(), bubble('This could be you.', compact ? 29 : 34),
       const Spacer(), bearImage(compact ? 240 : 285),
-      const Spacer(), button('Let’s get started!', finish, icon: Icons.arrow_forward_rounded),
+      const Spacer(), button('Let’s take the first step', finish, icon: Icons.arrow_forward_rounded),
     ]),
   );
 
@@ -402,6 +465,35 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     Text((index + 1).toString() + ' / ' + steps.length.toString(),
       style: TextStyle(color: Colors.white.withOpacity(.7), fontSize: 12)),
   ]);
+}
+
+class _ConnectionProgress extends StatelessWidget {
+  const _ConnectionProgress();
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['Small Talk', 'Medium Talk', 'Big Talk', 'Hygge', 'Play Time', 'Voice Call'];
+    return Column(children: [
+      Row(children: List.generate(3, (i) => Expanded(child: Row(children: [
+        Container(width: 22, height: 22, decoration: BoxDecoration(
+          color: i == 0 ? const Color(0xFF286B48) : Colors.transparent,
+          shape: BoxShape.circle,
+          border: Border.all(color: i == 0 ? const Color(0xFFFFB52E) : const Color(0xFF286B48),
+            width: i == 0 ? 4 : 2))),
+        if (i < 2) Expanded(child: Container(height: 3, color: const Color(0xFFA5C6AB))),
+      ])))),
+      const SizedBox(height: 4),
+      Row(children: labels.take(3).map((e) => Expanded(child: Text(e,
+        textAlign: TextAlign.center, style: const TextStyle(
+          color: Color(0xFF55735D), fontSize: 10)))).toList()),
+      const SizedBox(height: 12),
+      Row(children: labels.skip(3).map((e) => Expanded(child: Text('○',
+        textAlign: TextAlign.center, style: const TextStyle(
+          color: Color(0xFF286B48), fontSize: 21, fontWeight: FontWeight.w800)))).toList()),
+      Row(children: labels.skip(3).map((e) => Expanded(child: Text(e,
+        textAlign: TextAlign.center, style: const TextStyle(
+          color: Color(0xFF55735D), fontSize: 10)))).toList()),
+    ]);
+  }
 }
 
 class _AuroraBackground extends StatelessWidget {
