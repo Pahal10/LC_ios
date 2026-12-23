@@ -5681,10 +5681,7 @@ FriendsPage(
       // 3 — EXERCISES
       const ExercisesPage(),
 
-      // 4 — REWARDS
-      const RewardsPage(),
-
-      // 5 — PROFILE
+      // 4 — PROFILE
       _ProfileTab(
         username: Session.username,
 
@@ -6605,9 +6602,8 @@ class _GlassBottomNavigation extends StatelessWidget {
   static const items = [
     (Icons.task_alt_rounded, 'Task'),
     (Icons.people_alt_rounded, 'Friends'),
-	(Icons.lightbulb_outline_rounded, 'Help'),
+    (Icons.lightbulb_outline_rounded, 'Help'),
     (Icons.psychology_alt_rounded, 'Exercise'),
-    (Icons.workspace_premium_rounded, 'Rewards'),
     (Icons.person_rounded, 'Profile'),
   ];
 
