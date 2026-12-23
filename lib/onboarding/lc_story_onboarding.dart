@@ -337,15 +337,68 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
 
   Widget friendsContent() => const SizedBox.shrink();
 
-  Widget friendsScreen() => Stack(
-    fit: StackFit.expand,
-    children: [
-      const ColoredBox(color: Color(0xFF003F32)),
-      Center(child: Image.asset('asset/images/onboarding-friends-reference.jpg',
-        fit: BoxFit.contain, width: double.infinity, height: double.infinity)),
-      Positioned(left: 22, right: 22, bottom: 18,
-        child: SafeArea(top: false, child: button('Continue', next))),
-    ],
+  Widget friendsScreen() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+    child: Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: bubble('LC remembers who, and what’s next.', 23)),
+        const SizedBox(width: 10),
+        bearImage(104),
+      ]),
+      const SizedBox(height: 12),
+      Expanded(child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+        decoration: BoxDecoration(color: const Color(0xFFF4F7EF),
+          borderRadius: BorderRadius.circular(34),
+          border: Border.all(color: const Color(0xFF173D2B), width: 2)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Your connection', style: TextStyle(
+            color: Color(0xFF214B34), fontSize: 23, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          Container(padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFDCEEDB), Color(0xFFC3E0C7)]),
+              borderRadius: BorderRadius.circular(24)),
+            child: Column(children: [
+              Container(width: 58, height: 58, alignment: Alignment.center,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Text('N', style: TextStyle(color: Color(0xFF286B48),
+                  fontSize: 28, fontWeight: FontWeight.w800))),
+              const SizedBox(height: 8),
+              const Text('Your neighbor', style: TextStyle(color: Color(0xFF214B34),
+                fontSize: 23, fontWeight: FontWeight.w800)),
+              const Text('Small Talk', style: TextStyle(color: Color(0xFF5C7964), fontSize: 16)),
+            ])),
+          const SizedBox(height: 10),
+          const Text('you are here', style: TextStyle(color: Color(0xFFB47724),
+            fontSize: 15, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          const _ConnectionProgress(),
+          const SizedBox(height: 10),
+          Container(padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE7EDE4))),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Next up', style: TextStyle(color: Color(0xFF5C7964),
+                fontWeight: FontWeight.w700, fontSize: 15)),
+              SizedBox(height: 6),
+              Text('Ask someone for directions to a nearby coffee place',
+                style: TextStyle(color: Color(0xFF214B34), fontSize: 17,
+                  fontWeight: FontWeight.w800)),
+            ])),
+          const Spacer(),
+          SizedBox(height: 54, child: ElevatedButton(
+            onPressed: next,
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF286B48),
+              foregroundColor: Colors.white, shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22))),
+            child: const Text('Continue this connection', style: TextStyle(
+              fontWeight: FontWeight.w800, fontSize: 17)))),
+        ]),
+      )),
+    ]),
   );
 
   Widget demo(bool compact, String title, Widget content, String cta) => Padding(
