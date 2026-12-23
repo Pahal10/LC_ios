@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
@@ -11,13 +11,15 @@ class LCStoryOnboardingPage extends StatefulWidget {
   State<LCStoryOnboardingPage> createState() => _LCStoryOnboardingPageState();
 }
 
-enum _Kind { welcome, dialogue, video, task, quickHelp, gym, friends, finish }
+enum _Kind { welcome, dialogue, video, friends, finish }
 
 class _Step {
   final _Kind kind;
   final String? text;
   final String? video;
-  const _Step(this.kind, {this.text, this.video});
+  final String? button;
+  final bool autoAdvance;
+  const _Step(this.kind, {this.text, this.video, this.button, this.autoAdvance = false});
 }
 
 class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
@@ -25,33 +27,28 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   static const bear = 'asset/images/lc-bear.webp';
   static const steps = <_Step>[
     _Step(_Kind.welcome),
-    _Step(_Kind.video, video: 'asset/videos/01-party.mp4',
-      text: 'Ever wanted to join a conversation, but didn’t know what to say?'),
+    _Step(_Kind.video, video: 'asset/videos/01-party.mp4'),
     _Step(_Kind.dialogue, text: 'Sometimes, all you need is a little help getting things started.'),
     _Step(_Kind.video, video: 'asset/videos/02-notification.mp4'),
     _Step(_Kind.video, video: 'asset/videos/03-popup.mp4'),
-    _Step(_Kind.video, video: 'asset/videos/04-nudges.mp4',
-      text: 'A few little nudges can help calm those nerves and keep the conversation going.'),
-    _Step(_Kind.task, text: 'You don’t need the perfect opening line. Just start with something simple.'),
-    _Step(_Kind.video, video: 'asset/videos/05-freeze.mp4',
-      text: 'But what if you freeze after that opening line?'),
-    _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4',
-      text: 'Don’t worry. A little guidance can help you find your next step.'),
-    _Step(_Kind.quickHelp, text: 'Quick Help gives you ideas for the moments when a conversation feels difficult.'),
-    _Step(_Kind.video, video: 'asset/videos/07-after.mp4',
-      text: 'See? It doesn’t have to be perfect. Every little conversation is a step forward.'),
-    _Step(_Kind.dialogue, text: 'What if you could build your social muscle beforehand?'),
-    _Step(_Kind.gym, text: 'Practising little moments can make the next conversation feel easier.'),
-    _Step(_Kind.dialogue, text: 'But wait… who do you approach when you want to hang out or share something?'),
-    _Step(_Kind.friends, text: 'That’s where Let’s Connect comes in. Discover which connections you could grow closer to, based on your previous interactions.'),
+    _Step(_Kind.video, video: 'asset/videos/04-nudges.mp4'),
+    _Step(_Kind.dialogue,
+      text: 'This would help you start the conversation, but what if the convo becomes quiet after 2 mins?',
+      button: 'Let’s solve that'),
+    _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4'),
+    _Step(_Kind.dialogue, text: 'Let’s try something.', autoAdvance: true),
+    _Step(_Kind.dialogue,
+      text: 'Like you can build your muscle in the gym, you can build your social muscle in our very new Conversation Gym.'),
+    _Step(_Kind.dialogue,
+      text: 'You ever felt like you want to hang out or share something but don’t know who to approach?'),
+    _Step(_Kind.friends),
+    _Step(_Kind.video, video: 'asset/videos/07-after.mp4'),
     _Step(_Kind.finish),
   ];
 
   int index = 0, videoGeneration = 0;
   VideoPlayerController? video;
-  bool videoReady = false, videoFailed = false, soundOn = true;
-  bool videoAdvanced = false, advancing = false, gymRevealed = false;
-  String? gymAnswer;
+  bool videoReady = false, videoFailed = false, advancing = false;
   late final AnimationController float;
   _Step get step => steps[index];
   bool get isVideo => step.kind == _Kind.video;
@@ -81,7 +78,7 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     previous?.removeListener(videoTick);
     await previous?.dispose();
     if (!mounted || generation != videoGeneration) return;
-    setState(() { videoReady = false; videoFailed = false; videoAdvanced = false; });
+    setState(() { videoReady = false; videoFailed = false; });
 
     final controller = VideoPlayerController.asset(step.video!);
     video = controller;
@@ -93,7 +90,7 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
         return;
       }
       await controller.setLooping(false);
-      await controller.setVolume(soundOn ? 1 : 0);
+      await controller.setVolume(1);
       setState(() => videoReady = true);
       await controller.play();
     } catch (_) {
@@ -103,11 +100,11 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
 
   void videoTick() {
     final v = video?.value;
-    if (!mounted || v == null || !v.isInitialized || videoAdvanced) return;
+    if (!mounted || v == null || !v.isInitialized || advancing) return;
     if (v.duration > Duration.zero &&
         v.position >= v.duration - const Duration(milliseconds: 180)) {
-      videoAdvanced = true;
-      Future<void>.delayed(const Duration(milliseconds: 450), next);
+      advancing = true;
+      Future<void>.delayed(const Duration(milliseconds: 350), next);
     }
   }
 
@@ -125,16 +122,20 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
       await finish();
       return;
     }
+    final nextIndex = index + 1;
     setState(() {
-      index++;
-      gymAnswer = null;
-      gymRevealed = false;
+      index = nextIndex;
       videoReady = false;
       videoFailed = false;
-      videoAdvanced = false;
       advancing = false;
     });
-    if (isVideo) await prepareVideo();
+    if (isVideo) {
+      await prepareVideo();
+    } else if (step.autoAdvance) {
+      Future<void>.delayed(const Duration(seconds: 5), () {
+        if (mounted && index == nextIndex && !advancing) next();
+      });
+    }
   }
 
   Future<void> finish() async {
@@ -148,22 +149,21 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     ));
   }
 
-  Future<void> toggleSound() async {
-    setState(() => soundOn = !soundOn);
-    await video?.setVolume(soundOn ? 1 : 0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
-      backgroundColor: const Color(0xFF003F32),
+      backgroundColor: Colors.black,
       body: Stack(fit: StackFit.expand, children: [
-        const _AuroraBackground(),
-        SafeArea(child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
-          child: KeyedSubtree(key: ValueKey(index), child: buildStep(compact)),
-        )),
+        if (isVideo)
+          videoScreen()
+        else
+          const _AuroraBackground(),
+        if (!isVideo)
+          SafeArea(child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            child: KeyedSubtree(key: ValueKey(index), child: buildStep(compact)),
+          )),
       ]),
     );
   }
@@ -172,14 +172,36 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     switch (step.kind) {
       case _Kind.welcome: return welcome(compact);
       case _Kind.dialogue: return dialogue(compact);
-      case _Kind.video: return videoScreen(compact);
-      case _Kind.task: return demo(compact, 'What could you say?', taskContent(), 'Got it');
-      case _Kind.quickHelp: return demo(compact, 'A little help, right when you need it.', quickHelpContent(), 'Continue');
-      case _Kind.gym: return demo(compact, 'Conversation Gym', gymContent(), 'Continue');
-      case _Kind.friends: return demo(compact, 'Grow the connections you already have.', friendsContent(), 'Continue');
+      case _Kind.video: return const SizedBox.shrink();
+      case _Kind.friends: return friendsScreen(compact);
       case _Kind.finish: return finishScreen(compact);
     }
   }
+
+  Widget videoScreen() => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: next,
+    child: ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: videoReady && video != null
+          ? SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: video!.value.size.width,
+                  height: video!.value.size.height,
+                  child: VideoPlayer(video!),
+                ),
+              ),
+            )
+          : videoFailed
+            ? const Center(child: Text('This clip couldn’t be loaded. Tap to continue.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16)))
+            : const CircularProgressIndicator(color: Color(0xFF9BF7C6)),
+      ),
+    ),
+  );
 
   Widget welcome(bool compact) => Padding(
     padding: const EdgeInsets.all(24),
@@ -190,158 +212,104 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
       bearImage(compact ? 235 : 275),
       const Spacer(),
       button('Let’s begin', next, icon: Icons.play_arrow_rounded),
-      const SizedBox(height: 12),
-      TextButton(onPressed: () async { await toggleSound(); await next(); },
-        child: const Text('start without sound', style: TextStyle(
-          color: Colors.white, decoration: TextDecoration.underline,
-          fontSize: 16, fontWeight: FontWeight.w600))),
     ]),
   );
 
   Widget dialogue(bool compact) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
     child: Column(children: [
-      const Spacer(), bubble(step.text ?? '', compact ? 25 : 29),
-      const Spacer(), bearImage(compact ? 230 : 275),
-      const Spacer(), button('Continue', next),
+      const Spacer(),
+      bearImage(compact ? 230 : 275),
+      const SizedBox(height: 22),
+      bubble(step.text ?? '', compact ? 24 : 29),
+      const Spacer(),
+      button(step.button ?? 'Continue', next),
     ]),
   );
 
-  Widget videoScreen(bool compact) => Padding(
+  Widget friendsScreen(bool compact) => Padding(
     padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
     child: Column(children: [
-      Row(children: [
-        counter(), const Spacer(),
-        IconButton(onPressed: toggleSound,
-          icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-            color: Colors.white)),
-        TextButton(onPressed: next,
-          child: const Text('Continue', style: TextStyle(color: Colors.white))),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: bubble('LC remembers who, and what’s next.', compact ? 22 : 25)),
+        const SizedBox(width: 12),
+        bearImage(compact ? 100 : 125),
       ]),
-      if (step.text != null) ...[
-        const SizedBox(height: 6), bubble(step.text!, compact ? 19 : 22),
-      ],
-      const Spacer(),
-      Expanded(flex: 6, child: Center(
-        child: videoReady && video != null
-          ? ClipRRect(borderRadius: BorderRadius.circular(24),
-              child: AspectRatio(aspectRatio: video!.value.aspectRatio, child: VideoPlayer(video!)))
-          : videoFailed
-            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 42),
-                const Text('This clip couldn’t be loaded.', style: TextStyle(color: Colors.white)),
-                TextButton(onPressed: next, child: const Text('Continue')),
-              ])
-            : const CircularProgressIndicator(color: Color(0xFF9BF7C6)),
-      )),
-      const Spacer(),
-      if (videoReady && video != null) VideoProgressIndicator(video!,
-        allowScrubbing: true, colors: const VideoProgressColors(
-          playedColor: Color(0xFF9BF7C6), bufferedColor: Colors.white38,
-          backgroundColor: Colors.white24)),
       const SizedBox(height: 14),
-      if (step.text == null) bearImage(compact ? 78 : 96),
-    ]),
-  );
-
-  Widget taskContent() {
-    const lines = [
-      'Hey! How do you know everyone here?',
-      'Have you been to one of these before?',
-      'I like the music here. Do you know who it is?',
-    ];
-    return Column(children: [
-      panel('You want to join a group that’s chatting at a party.', Icons.groups_rounded),
-      const SizedBox(height: 12),
-      ...lines.map((s) => Padding(padding: const EdgeInsets.only(bottom: 9),
-        child: panel(s, Icons.chat_bubble_outline_rounded))),
-    ]);
-  }
-
-  Widget quickHelpContent() {
-    const tips = [
-      ('Start a conversation', 'Try an easy opener about something around you.', Icons.chat_bubble_outline_rounded),
-      ('Keep it going', 'Follow up on something they just shared.', Icons.forum_rounded),
-      ('Handle a pause', 'A quiet moment is normal. Take a breath.', Icons.pause_circle_outline_rounded),
-      ('Recover if you freeze', 'It’s okay to say, “I lost my train of thought.”', Icons.refresh_rounded),
-    ];
-    return GridView.count(crossAxisCount: 2, shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10,
-      crossAxisSpacing: 10, childAspectRatio: 1.35,
-      children: tips.map((t) => panel(t.$2, t.$3, title: t.$1)).toList());
-  }
-
-  Widget gymContent() {
-    const options = [
-      'What made you want to learn guitar?',
-      'What kind of music do you like?',
-      'That’s cool! I tried learning an instrument once.',
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      panel('Someone tells you they’ve recently started learning guitar. What could you say next?', Icons.fitness_center_rounded),
-      const SizedBox(height: 12),
-      ...List.generate(options.length, (i) {
-        final selected = gymAnswer == i.toString();
-        return Padding(padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() { gymAnswer = i.toString(); gymRevealed = false; }),
-            child: Container(padding: const EdgeInsets.all(13),
+      Expanded(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F8F1),
+            borderRadius: BorderRadius.circular(38),
+            border: Border.all(color: Colors.white.withOpacity(.65), width: 2),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Your connection', style: TextStyle(
+              color: const Color(0xFF214C34), fontSize: compact ? 22 : 27,
+              fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
               decoration: BoxDecoration(
-                color: selected ? const Color(0x339BF7C6) : Colors.white.withOpacity(.09),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: selected ? const Color(0xFF9BF7C6) : Colors.white24)),
-              child: Row(children: [
-                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: const Color(0xFF9BF7C6), size: 19),
-                const SizedBox(width: 10),
-                Expanded(child: Text(options[i], style: const TextStyle(color: Colors.white, height: 1.3))),
+                gradient: const LinearGradient(colors: [Color(0xFFDCEEDD), Color(0xFFC3E0C7)]),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Column(children: [
+                Container(width: 68, height: 68,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: const Text('N', style: TextStyle(
+                    color: Color(0xFF286B49), fontSize: 34, fontWeight: FontWeight.w800))),
+                const SizedBox(height: 10),
+                Text('Your neighbor', style: TextStyle(
+                  color: const Color(0xFF214C34), fontSize: compact ? 24 : 30,
+                  fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                const Text('Small Talk', style: TextStyle(
+                  color: Color(0xFF597963), fontSize: 17)),
               ]),
             ),
-          ),
-        );
-      }),
-      if (gymRevealed) panel(gymAnswer == '0'
-        ? 'Great choice! You’re showing curiosity and inviting them to share more.'
-        : gymAnswer == '1'
-          ? 'Nice! You’re giving them an easy way to talk about something they enjoy.'
-          : 'Good! Sharing a little about yourself makes the conversation feel mutual.',
-        Icons.lightbulb_outline_rounded, title: 'Why it works'),
-      if (gymAnswer != null && !gymRevealed)
-        Align(alignment: Alignment.centerRight, child: TextButton(
-          onPressed: () => setState(() => gymRevealed = true),
-          child: const Text('Check my response', style: TextStyle(color: Color(0xFF9BF7C6))))),
-    ]);
-  }
-
-  Widget friendsContent() => Column(children: [
-    panel('See the people you’ve interacted with.', Icons.people_alt_rounded, title: 'Your connections'),
-    const SizedBox(height: 10),
-    panel('Look back at the moments and conversations you’ve shared.', Icons.history_rounded, title: 'Your interactions'),
-    const SizedBox(height: 10),
-    panel('Get ideas for who to reconnect with and how to take the next step.', Icons.favorite_border_rounded, title: 'Suggested next steps'),
-  ]);
-
-  Widget demo(bool compact, String title, Widget content, String cta) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
-    child: Column(children: [
-      counter(), const SizedBox(height: 12), bubble(title, compact ? 22 : 26),
-      const SizedBox(height: 8),
-      Text(step.text ?? '', textAlign: TextAlign.center,
-        style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 13.5, height: 1.35)),
-      const SizedBox(height: 14),
-      Expanded(child: SingleChildScrollView(child: content)),
-      bearImage(compact ? 70 : 88), const SizedBox(height: 8),
-      button(cta, next),
+            const SizedBox(height: 12),
+            const Text('you are here', style: TextStyle(
+              color: Color(0xFFB56C16), fontSize: 16,
+              fontWeight: FontWeight.w700, fontStyle: FontStyle.italic)),
+            const SizedBox(height: 4),
+            Expanded(child: _ConnectionPath(compact: compact)),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFE7ECE5))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Next up', style: TextStyle(
+                  color: Color(0xFF597963), fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Text('Ask someone for directions to a nearby coffee place',
+                  style: TextStyle(color: const Color(0xFF214C34),
+                    fontSize: compact ? 16 : 19, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            button('Continue this connection', next),
+          ]),
+        ),
+      ),
     ]),
   );
 
   Widget finishScreen(bool compact) => Padding(
     padding: const EdgeInsets.all(24),
     child: Column(children: [
-      const Spacer(), bubble('Ready to start building meaningful connections?', compact ? 27 : 31),
-      const Spacer(), bearImage(compact ? 240 : 285),
-      const Spacer(), button('Let’s get started!', finish, icon: Icons.arrow_forward_rounded),
+      const Spacer(),
+      bearImage(compact ? 240 : 285),
+      const SizedBox(height: 22),
+      bubble('This could be you.', compact ? 29 : 34),
+      const Spacer(),
+      button('Let’s take the first step', finish, icon: Icons.arrow_forward_rounded),
     ]),
   );
 
@@ -353,35 +321,17 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
   );
 
   Widget bubble(String text, double size) => ClipRRect(
-    borderRadius: BorderRadius.circular(30),
+    borderRadius: BorderRadius.circular(28),
     child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
       child: Container(width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(color: Colors.white.withOpacity(.14),
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(28),
           border: Border.all(color: Colors.white.withOpacity(.34))),
         child: Text(text, textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: size, height: 1.12,
+          style: TextStyle(color: Colors.white, fontSize: size, height: 1.13,
             fontWeight: FontWeight.w700, fontStyle: FontStyle.italic))),
     ),
-  );
-
-  Widget panel(String text, IconData icon, {String? title}) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.10),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.white.withOpacity(.20))),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: const Color(0xFF9BF7C6), size: 22),
-      const SizedBox(width: 11),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (title != null) ...[
-          Text(title, style: const TextStyle(color: Color(0xFF9BF7C6), fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-        ],
-        Text(text, style: const TextStyle(color: Colors.white, height: 1.35)),
-      ])),
-    ]),
   );
 
   Widget button(String label, VoidCallback action, {IconData? icon}) => SizedBox(
@@ -394,14 +344,73 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
         shadowColor: const Color(0xFF00E878).withOpacity(.28),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)))),
   );
+}
 
-  Widget counter() => Row(children: [
-    Text('LET’S CONNECT', style: TextStyle(color: Colors.white.withOpacity(.78),
-      fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w900)),
-    const Spacer(),
-    Text((index + 1).toString() + ' / ' + steps.length.toString(),
-      style: TextStyle(color: Colors.white.withOpacity(.7), fontSize: 12)),
-  ]);
+class _ConnectionPath extends StatelessWidget {
+  final bool compact;
+  const _ConnectionPath({required this.compact});
+  @override
+  Widget build(BuildContext context) {
+    final labels = ['Small Talk', 'Medium Talk', 'Big Talk', 'Hygge', 'Play Time', 'Voice Call'];
+    return LayoutBuilder(builder: (context, constraints) {
+      final positions = [
+        Offset(constraints.maxWidth * .12, constraints.maxHeight * .20),
+        Offset(constraints.maxWidth * .49, constraints.maxHeight * .20),
+        Offset(constraints.maxWidth * .87, constraints.maxHeight * .20),
+        Offset(constraints.maxWidth * .12, constraints.maxHeight * .78),
+        Offset(constraints.maxWidth * .49, constraints.maxHeight * .78),
+        Offset(constraints.maxWidth * .87, constraints.maxHeight * .78),
+      ];
+      return Stack(children: [
+        CustomPaint(size: Size.infinite, painter: _DottedPathPainter(positions)),
+        for (int i = 0; i < positions.length; i++)
+          Positioned(
+            left: positions[i].dx - 17,
+            top: positions[i].dy - 17,
+            child: Column(children: [
+              Container(width: 34, height: 34,
+                decoration: BoxDecoration(shape: BoxShape.circle,
+                  color: i == 0 ? const Color(0xFF286B49) : const Color(0xFFF5F8F1),
+                  border: Border.all(
+                    color: i == 0 ? const Color(0xFFFFB52E) : const Color(0xFF286B49),
+                    width: i == 0 ? 5 : 3))),
+              const SizedBox(height: 5),
+              SizedBox(width: constraints.maxWidth * .29,
+                child: Text(labels[i], textAlign: TextAlign.center,
+                  style: TextStyle(color: i == 0 ? const Color(0xFF172B20) : const Color(0xFF597963),
+                    fontSize: compact ? 10 : 12, fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w500))),
+            ]),
+          ),
+      ]);
+    });
+  }
+}
+
+class _DottedPathPainter extends CustomPainter {
+  final List<Offset> points;
+  const _DottedPathPainter(this.points);
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 6) return;
+    final path = Path()
+      ..moveTo(points[0].dx + 18, points[0].dy)
+      ..lineTo(points[1].dx, points[1].dy)
+      ..lineTo(points[2].dx - 18, points[2].dy)
+      ..cubicTo(size.width, points[2].dy + 28, size.width, points[3].dy - 28,
+          points[3].dx + 18, points[3].dy)
+      ..lineTo(points[4].dx, points[4].dy)
+      ..lineTo(points[5].dx - 18, points[5].dy);
+    final paint = Paint()
+      ..color = const Color(0xFF9ABBA1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (double d = 0; d < path.computeMetrics().first.length; d += 13) {
+      final metric = path.computeMetrics().first;
+      final tangent = metric.getTangentForOffset(d);
+      if (tangent != null) canvas.drawCircle(tangent.position, 2.2, paint);
+    }
+  }
 }
 
 class _AuroraBackground extends StatelessWidget {
