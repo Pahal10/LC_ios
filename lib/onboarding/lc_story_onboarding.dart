@@ -32,6 +32,7 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     _Step(_Kind.dialogue, text: 'This would help you start the conversation, but what if the convo becomes quiet after 2 mins?'),
     _Step(_Kind.video, video: 'asset/videos/06-quickhelp.mp4'),
     _Step(_Kind.pause, text: 'Let’s try something.'),
+    _Step(_Kind.dialogue, text: 'What if you could build your social muscle beforehand?'),
     _Step(_Kind.dialogue, text: 'Like you can build your muscle in the gym, you can build your social muscle in our very new Conversation Gym.'),
     _Step(_Kind.gym, text: 'Try a few conversation moments and build your social muscle.'),
     _Step(_Kind.dialogue, text: 'You ever felt like you want to hang out or share something but don’t know who to approach?'),
@@ -128,6 +129,11 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
       advancing = false;
     });
     if (isVideo) await prepareVideo();
+    if (step.kind == _Kind.pause) {
+      Future<void>.delayed(const Duration(seconds: 5), () {
+        if (mounted && step.kind == _Kind.pause) next();
+      });
+    }
   }
 
   Future<void> finish() async {
@@ -172,7 +178,7 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
       case _Kind.task: return demo(compact, 'What could you say?', taskContent(), 'Got it');
       case _Kind.quickHelp: return demo(compact, 'A little help, right when you need it.', quickHelpContent(), 'Continue');
       case _Kind.gym: return demo(compact, 'Conversation Gym', gymContent(), 'Continue');
-      case _Kind.friends: return demo(compact, 'Grow the connections you already have.', friendsContent(), 'Continue');
+      case _Kind.friends: return friendsScreen();
       case _Kind.finish: return finishScreen(compact);
     }
   }
@@ -204,19 +210,14 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     ]),
   );
 
-  Widget pauseScreen(bool compact) {
-    Future<void>.delayed(const Duration(seconds: 5), () {
-      if (mounted && step.kind == _Kind.pause) next();
-    });
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
-      child: Column(children: [
-        const Spacer(), bubble('Let’s try something.', compact ? 27 : 31),
-        const Spacer(), bearImage(compact ? 245 : 290),
-        const Spacer(),
-      ]),
-    );
-  }
+  Widget pauseScreen(bool compact) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+    child: Column(children: [
+      const Spacer(), bubble('Let’s try something.', compact ? 27 : 31),
+      const Spacer(), bearImage(compact ? 245 : 290),
+      const Spacer(),
+    ]),
+  );
 
   Widget videoScreen(bool compact) => Stack(
     fit: StackFit.expand,
@@ -334,55 +335,17 @@ class _LCStoryOnboardingPageState extends State<LCStoryOnboardingPage>
     ]);
   }
 
-  Widget friendsContent() => Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: const Color(0xFFF4F7EF),
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: const Color(0xFF173D2B), width: 2),
-    ),
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Your connection', style: TextStyle(
-        color: const Color(0xFF214B34), fontSize: 22, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFDCEEDB), Color(0xFFC3E0C7)]),
-          borderRadius: BorderRadius.circular(24)),
-        child: Column(children: [
-          Container(width: 58, height: 58, alignment: Alignment.center,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: const Text('N', style: TextStyle(color: Color(0xFF286B48),
-              fontSize: 28, fontWeight: FontWeight.w800))),
-          const SizedBox(height: 10),
-          const Text('Your neighbor', style: TextStyle(color: Color(0xFF214B34),
-            fontSize: 23, fontWeight: FontWeight.w800)),
-          const Text('Small Talk', style: TextStyle(color: Color(0xFF5C7964), fontSize: 16)),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      const Text('you are here', style: TextStyle(color: Color(0xFFB47724),
-        fontSize: 15, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 5),
-      const _ConnectionProgress(),
-      const SizedBox(height: 12),
-      Container(padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Next up', style: TextStyle(color: Color(0xFF5C7964), fontWeight: FontWeight.w700)),
-          SizedBox(height: 6),
-          Text('Ask someone for directions to a nearby coffee place',
-            style: TextStyle(color: Color(0xFF214B34), fontSize: 16, fontWeight: FontWeight.w800)),
-        ])),
-      const SizedBox(height: 12),
-      Container(height: 48, alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFF286B48),
-          borderRadius: BorderRadius.circular(18)),
-        child: const Text('Continue this connection', style: TextStyle(
-          color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800))),
-    ]),
+  Widget friendsContent() => const SizedBox.shrink();
+
+  Widget friendsScreen() => Stack(
+    fit: StackFit.expand,
+    children: [
+      const ColoredBox(color: Color(0xFF003F32)),
+      Center(child: Image.asset('asset/images/onboarding-friends-reference.jpg',
+        fit: BoxFit.contain, width: double.infinity, height: double.infinity)),
+      Positioned(left: 22, right: 22, bottom: 18,
+        child: SafeArea(top: false, child: button('Continue', next))),
+    ],
   );
 
   Widget demo(bool compact, String title, Widget content, String cta) => Padding(
