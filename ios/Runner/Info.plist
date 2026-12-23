@@ -10,15 +10,6 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-  		<dict>
-    		<key>CFBundleURLSchemes</key>
-    		<array>
-      			<string>com.googleusercontent.apps.97930640325-cpmtl2qpjbg88n6k0vkuuh2jc0jve07u</string>
-    		</array>
-  		</dict>
-	</array>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -47,6 +38,16 @@
 	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
+	<key>FacebookAppID</key>
+	<string>1545488684307319</string>
+	<key>FacebookClientToken</key>
+	<string>c6816267039aac8c3c10e8069696d50b</string>
+	<key>FacebookDisplayName</key>
+	<string>Let's Connect</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<true/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
 	<key>GIDClientID</key>
 	<string>97930640325-cpmtl2qpjbg88n6k0vkuuh2jc0jve07u.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
@@ -55,6 +56,7 @@
     		<key>CFBundleURLSchemes</key>
     		<array>
       			<string>com.googleusercontent.apps.97930640325-cpmtl2qpjbg88n6k0vkuuh2jc0jve07u</string>
+      			<string>fb1545488684307319</string>
     		</array>
   		</dict>
 	</array>
